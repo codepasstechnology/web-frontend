@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/components/DashboardShell";
 import { MARKETING_FONT_LINKS } from "@/components/site/marketingFonts";
+import { NOINDEX } from "@/lib/seo";
 import { DOC_TYPES, REQUIRED_DOCS } from "@/lib/kyc";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
@@ -52,7 +53,7 @@ import { AgencyListingFields } from "@/components/dashboard/AgencyListingFields"
 
 export const Route = createFileRoute("/dashboard/upload")({
   head: () => ({
-    meta: [{ title: "Upload Land — Geo Pin Properties Kenya" }],
+    meta: [{ title: "Upload Land — Geo Pin Properties Kenya" }, NOINDEX],
     links: MARKETING_FONT_LINKS,
   }),
   component: UploadPage,

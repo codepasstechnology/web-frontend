@@ -16,6 +16,7 @@ import { MarketingShell } from "@/components/site/MarketingShell";
 import type { BlogPost } from "@/lib/api";
 import { articleOutline } from "@/lib/articleOutline";
 import { blogPostQuery } from "@/lib/content";
+import { articleJsonLd, canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/blog_/$slug")({
   loader: async ({ params, context }) => {
@@ -46,7 +47,8 @@ export const Route = createFileRoute("/blog_/$slug")({
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: post.excerpt },
       ],
-      links: MARKETING_FONT_LINKS,
+      links: [...MARKETING_FONT_LINKS, canonical(`/blog/${post.slug}`)],
+      scripts: [articleJsonLd(post)],
     };
   },
   component: BlogPostPage,

@@ -25,6 +25,7 @@ import type { Bbox } from "@/lib/mapGeo";
 import { ANY_PRICE, HOME_PRICE_KIND, inRange } from "@/lib/priceRanges";
 import { shareHead, shareQuery } from "@/lib/shareMeta";
 import { api } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/rentals")({
   component: RentalsPage,
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/rentals")({
       title: "Rentals Map — Geo Pin Properties Kenya",
       description: "Browse rental properties across Kenya on an interactive map.",
     }),
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/rentals")],
   }),
 });
 

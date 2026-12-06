@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { LogOut, Pencil, Search, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { VerifyAccountModal } from "@/components/VerifyAccountModal";
 
 export const Route = createFileRoute("/manager")({
-  head: () => ({ meta: [{ title: "My Clients — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "My Clients — Geo Pin Properties Kenya" }, NOINDEX] }),
   component: ManagerPage,
 });
 

@@ -8,6 +8,7 @@ import { StkCheckoutModal } from "@/components/StkCheckoutModal";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { useAuth } from "@/lib/auth";
+import { NOINDEX } from "@/lib/seo";
 import { kenyaCounties, usePlans, type Plan } from "@/lib/plans";
 import { usePaymentMethods } from "@/lib/settings";
 import { formatThousands, toDigits } from "@/lib/utils";
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/dashboard/properties")({
   component: PostPropertyPage,
   ssr: false,
   head: () => ({
-    meta: [{ title: "Post a Property — Geo Pin Properties Kenya" }],
+    meta: [{ title: "Post a Property — Geo Pin Properties Kenya" }, NOINDEX],
     links: MARKETING_FONT_LINKS,
   }),
   validateSearch: (s: Record<string, unknown>) => ({
