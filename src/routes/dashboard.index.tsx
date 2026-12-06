@@ -5,6 +5,7 @@ import { UpgradeModal } from "@/components/UpgradeModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { useAuth } from "@/lib/auth";
 import { freePlanFor, usePlans, type Plan } from "@/lib/plans";
+import { NOINDEX } from "@/lib/seo";
 import { useUsedListings } from "@/lib/properties";
 import { ListingsTab } from "@/components/dashboard/ListingsTab";
 import { OverviewTab } from "@/components/dashboard/OverviewTab";
@@ -24,7 +25,7 @@ const AGENCY_TABS: DashTab[] = ["agency", "leads", "team", "insights"];
 
 export const Route = createFileRoute("/dashboard/")({
   head: () => ({
-    meta: [{ title: "Dashboard — Geo Pin Properties Kenya" }],
+    meta: [{ title: "Dashboard — Geo Pin Properties Kenya" }, NOINDEX],
     links: MARKETING_FONT_LINKS,
   }),
   ssr: false,

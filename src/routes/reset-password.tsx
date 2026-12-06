@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { AuthLayout, type AuthMessage } from "@/components/auth/AuthLayout";
 import {
   ArrowIcon,
@@ -13,7 +14,7 @@ import {
 } from "@/components/auth/AuthFields";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Reset Password — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "Reset Password — Geo Pin Properties Kenya" }, NOINDEX] }),
   validateSearch: (s: Record<string, unknown>) => ({
     token: typeof s.token === "string" ? s.token : undefined,
     email: typeof s.email === "string" ? s.email : undefined,

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth";
+import { NOINDEX } from "@/lib/seo";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { AuthLayout, type AuthMessage } from "@/components/auth/AuthLayout";
 import {
@@ -15,7 +16,7 @@ import {
 import { isValidEmail } from "@/components/auth/validation";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Sign In — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "Sign In — Geo Pin Properties Kenya" }, NOINDEX] }),
   component: LoginPage,
 });
 

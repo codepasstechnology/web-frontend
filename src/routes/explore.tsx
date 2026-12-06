@@ -16,6 +16,7 @@ import { useKnownListings, useRecentlyViewed } from "@/components/map/useMapPage
 import { DEAL_COLOR, DEAL_TAG, INTENT_COLOR, propertyShortLabel } from "@/components/map/markers";
 import { MARKETING_FONT_LINKS } from "@/components/site/marketingFonts";
 import { api } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 import { useAuth } from "@/lib/auth";
 import { COMPARE_MAX } from "@/lib/compare";
 import type { LandParcel, ListingType } from "@/lib/landData";
@@ -69,7 +70,7 @@ export const Route = createFileRoute("/explore")({
       title: "Explore Map — Geo Pin Properties Kenya",
       description: "Land parcels and rental properties across Kenya on one interactive map.",
     }),
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/explore")],
   }),
 });
 
