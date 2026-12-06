@@ -26,6 +26,7 @@ import {
   type Filters,
 } from "@/lib/parcelFilters";
 import { shareHead, shareQuery } from "@/lib/shareMeta";
+import { canonical } from "@/lib/seo";
 import { COMPARE_MAX } from "@/lib/compare";
 import type { Bbox } from "@/lib/mapGeo";
 import { kenyaCounties } from "@/lib/plans";
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/land")({
       title: "Land Parcels Map — Geo Pin Properties Kenya",
       description: "Interactive GIS map of plotted land parcels for sale and lease across Kenya.",
     }),
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/land")],
   }),
 });
 

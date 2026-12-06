@@ -19,9 +19,10 @@ import {
   plainTextError,
 } from "@/components/auth/validation";
 import { useSignupsOpen } from "@/lib/settings";
+import { NOINDEX } from "@/lib/seo";
 
 export const Route = createFileRoute("/register")({
-  head: () => ({ meta: [{ title: "Create Account — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "Create Account — Geo Pin Properties Kenya" }, NOINDEX] }),
   component: RegisterPage,
 });
 

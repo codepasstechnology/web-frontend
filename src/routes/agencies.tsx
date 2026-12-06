@@ -13,6 +13,7 @@ import {
   type Specialty,
 } from "@/lib/agency";
 import { kenyaCounties } from "@/lib/plans";
+import { canonical } from "@/lib/seo";
 import "@/components/agency/agency.css";
 
 export const Route = createFileRoute("/agencies")({
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/agencies")({
           "Browse property agencies on Geo Pin Properties by county and specialty, and see everything each one has listed.",
       },
     ],
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/agencies")],
   }),
   component: AgenciesPage,
 });
