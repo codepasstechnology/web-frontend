@@ -371,6 +371,7 @@ const landDetail: ListingDetail = {
   utilities: ["Borehole", "Electricity"],
   status: "active",
   photos: [],
+  video: null,
 };
 
 const propertyDetail = {

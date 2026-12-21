@@ -163,6 +163,7 @@ interface ApiListingDetail {
   utilities: string[];
   status: string;
   photos: { id: string; url: string; is_cover: boolean }[];
+  video?: { id: string; url: string } | null;
   assigned_agent_id?: string | null;
   project_id?: string | null;
   publish_at?: string | null;
@@ -311,6 +312,7 @@ export interface NewListingInput {
   utilities?: string[];
   documents?: { type: string; file: File }[];
   photoFiles?: File[];
+  videoFile?: File | null;
   /** Agency listings only. */
   assignedAgentId?: string;
   projectId?: string;
@@ -320,6 +322,7 @@ export interface NewListingInput {
 export interface ListingEditInput extends NewListingInput {
   removePhotoIds?: string[];
   coverPhotoId?: string;
+  removeVideo?: boolean;
 }
 
 export interface ListingDetail {
@@ -342,6 +345,7 @@ export interface ListingDetail {
   utilities: string[];
   status: "pending" | "active" | "sold";
   photos: { id: string; url: string; isCover: boolean }[];
+  video: { id: string; url: string } | null;
   assignedAgentId?: string | null;
   projectId?: string | null;
   publishAt?: string | null;
@@ -656,7 +660,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const addListing: AuthCtx["addListing"] = useCallback(async (l, onProgress, abortRef) => {
     let body: FormData | Record<string, unknown>;
-    const isMultipart = !!(l.documents?.length || l.photoFiles?.length);
+    const isMultipart = !!(l.documents?.length || l.photoFiles?.length || l.videoFile);
     if (isMultipart) {
       const fd = new FormData();
       fd.append("title", l.title);
@@ -684,6 +688,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         fd.append(`documents[${i}][file]`, docFiles[i]);
       });
       l.photoFiles?.forEach((f) => fd.append("photos[]", f));
+      if (l.videoFile) fd.append("video", l.videoFile);
       if (l.assignedAgentId) fd.append("assigned_agent_id", l.assignedAgentId);
       if (l.projectId) fd.append("project_id", l.projectId);
       if (l.publishAt) fd.append("publish_at", l.publishAt);
@@ -756,6 +761,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       utilities: d.utilities ?? [],
       status: (d.status as ListingDetail["status"]) ?? "pending",
       photos: d.photos.map((p) => ({ id: p.id, url: p.url, isCover: p.is_cover })),
+      video: d.video ?? null,
       assignedAgentId: d.assigned_agent_id ?? null,
       projectId: d.project_id ?? null,
       publishAt: d.publish_at ?? null,
@@ -791,6 +797,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         fd.append(`documents[${i}][file]`, docFiles[i]);
       });
       l.photoFiles?.forEach((f) => fd.append("photos[]", f));
+      if (l.videoFile) fd.append("video", l.videoFile);
+      if (l.removeVideo) fd.append("remove_video", "1");
       l.removePhotoIds?.forEach((pid) => fd.append("remove_photo_ids[]", pid));
       if (l.coverPhotoId) fd.append("cover_photo_id", l.coverPhotoId);
       if (l.assignedAgentId) fd.append("assigned_agent_id", l.assignedAgentId);
