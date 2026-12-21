@@ -76,6 +76,7 @@ export interface ApiParcel {
   agency?: ApiListingAgency | null;
   project?: string | null;
   photos: string[];
+  video_url?: string | null;
   amenities: {
     school: string | null;
     hospital: string | null;
@@ -104,6 +105,7 @@ export function mapApiParcel(p: ApiParcel): LandParcel {
     verified: p.verified === true,
     featured: p.featured === true,
     photos: Array.isArray(p.photos) ? p.photos : [],
+    videoUrl: p.video_url ?? null,
     seller: {
       name: p.seller_name || "—",
       phone: p.seller_phone || "—",

@@ -11,6 +11,7 @@ import {
   MapPin,
   Paperclip,
   Spline,
+  Video,
   X,
 } from "lucide-react";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -68,6 +69,7 @@ const steps = ["Basic details", "Location on map", "Photos & documents", "Review
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const MAX_DEED_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const DESCRIPTION_MAX = 5000;
 // Deeds come in many shapes (KAJ/KTG/4521, NAIVASHA/MARAIGUSHU BLOCK 7/2312,
 // L.R. NO. 209/1234, IR 12345), so only the characters and a number are checked.
@@ -283,6 +285,7 @@ const emptyForm = {
   boundary: null as { lat: number; lng: number }[] | null,
   photos: [] as { name: string; url: string; file: File }[],
   documents: [] as { type: string; file: File }[],
+  video: null as File | null,
 };
 
 type BasicsField = "parcelNumber" | "county" | "size" | "price";
@@ -326,12 +329,16 @@ function UploadPage() {
   >([]);
   const [removePhotoIds, setRemovePhotoIds] = useState<string[]>([]);
   const [coverPhotoId, setCoverPhotoId] = useState<string | undefined>(undefined);
+  const [existingVideo, setExistingVideo] = useState<{ id: string; url: string } | null>(null);
+  const [removeVideo, setRemoveVideo] = useState(false);
+  const [videoError, setVideoError] = useState("");
   // Bumped to shake the "crosses itself" note, and to open the map's walkthrough.
   const [mapAttention, setMapAttention] = useState(0);
   const [tutorialKey, setTutorialKey] = useState(0);
   const [overlapWarning, setOverlapWarning] = useState(false);
   const [savedWithOverlap, setSavedWithOverlap] = useState(false);
   const docInputRef = useRef<HTMLInputElement | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [form, setForm] = useState({
     parcelNumber: draft?.parcelNumber ?? emptyForm.parcelNumber,
@@ -352,6 +359,7 @@ function UploadPage() {
     boundary: draft?.boundary ?? emptyForm.boundary,
     photos: emptyForm.photos,
     documents: emptyForm.documents,
+    video: emptyForm.video,
   });
 
   useEffect(() => {
@@ -391,6 +399,7 @@ function UploadPage() {
         }));
         setExistingPhotos(d.photos.map((p) => ({ id: p.id, url: p.url, isCover: p.isCover })));
         setCoverPhotoId(d.photos.find((p) => p.isCover)?.id);
+        setExistingVideo(d.video);
         setAgencyFields({
           assignedAgentId: d.assignedAgentId ?? "",
           projectId: d.projectId ?? "",
@@ -521,6 +530,28 @@ function UploadPage() {
     });
   };
 
+  const handleVideo = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      setVideoError(`${file.name} isn't a video file.`);
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setVideoError(`${file.name} is over the 100MB limit.`);
+      return;
+    }
+    setVideoError("");
+    setRemoveVideo(false);
+    set("video", file);
+  };
+
+  const clearVideo = () => {
+    set("video", null);
+    setVideoError("");
+    if (existingVideo) setRemoveVideo(true);
+  };
+
   const sizeAcres = sizeToAcres(
     form.sizeUnit,
     form.sizeAcres,
@@ -629,6 +660,7 @@ function UploadPage() {
       utilities: form.utilities.length ? form.utilities : undefined,
       documents: form.documents.length ? form.documents : undefined,
       photoFiles: form.photos.map((p) => p.file),
+      videoFile: form.video ?? undefined,
       ...(agency
         ? {
             assignedAgentId: agencyFields.assignedAgentId || undefined,
@@ -647,6 +679,7 @@ function UploadPage() {
             ...payload,
             removePhotoIds: removePhotoIds.length ? removePhotoIds : undefined,
             coverPhotoId,
+            removeVideo: removeVideo || undefined,
           },
           setUploadProgress,
           abortRef,
@@ -1200,6 +1233,79 @@ function UploadPage() {
                     if (editId) setCoverPhotoId(undefined);
                   }}
                 />
+
+                <div className="flex flex-col gap-2.5 border-t border-dashed border-border pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="gd-h2">Video</span>
+                    <span className="text-[13.5px] text-muted-foreground">
+                      Optional · one per listing · max 100 MB
+                    </span>
+                  </div>
+                  <span className="text-sm text-muted-foreground">
+                    A short walkthrough of the plot (MP4, MOV or WEBM). Keep it under a minute so it
+                    uploads and plays quickly.
+                  </span>
+                  <input
+                    ref={videoInputRef}
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/webm"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleVideo(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  {form.video ? (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+                      <span className="flex min-w-0 items-center gap-2 text-sm">
+                        <Video size={16} aria-hidden="true" className="shrink-0" />
+                        <span className="truncate">{form.video.name}</span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {(form.video.size / (1024 * 1024)).toFixed(1)} MB
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"
+                        aria-label="Remove video"
+                        onClick={clearVideo}
+                      >
+                        <X size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : existingVideo && !removeVideo ? (
+                    <div className="flex flex-col gap-2">
+                      <video
+                        src={existingVideo.url}
+                        controls
+                        className="max-h-64 w-full rounded-lg bg-black"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          className="gd-btn gd-o min-h-12"
+                          onClick={() => videoInputRef.current?.click()}
+                        >
+                          <Video size={16} aria-hidden="true" /> Replace video
+                        </button>
+                        <button type="button" className="gd-btn gd-o min-h-12" onClick={clearVideo}>
+                          <X size={16} aria-hidden="true" /> Remove video
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="gd-btn gd-o min-h-12"
+                        onClick={() => videoInputRef.current?.click()}
+                      >
+                        <Video size={16} aria-hidden="true" /> Attach video
+                      </button>
+                    </div>
+                  )}
+                  {videoError && <span className="text-[13px] text-destructive">{videoError}</span>}
+                </div>
 
                 <div className="flex flex-col gap-2.5 border-t border-dashed border-border pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
