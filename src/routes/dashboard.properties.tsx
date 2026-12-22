@@ -58,6 +58,7 @@ export const Route = createFileRoute("/dashboard/properties")({
 const steps = ["Property details", "Location", "Photos", "Review & submit"];
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 const AMENITY_OPTIONS = [
   "Water",
@@ -141,6 +142,7 @@ interface Form {
   agentAgency: string;
   pin: [number, number] | null;
   photos: File[];
+  video: File | null;
   assignedAgentId: string;
   projectId: string;
   publishAt: string;
@@ -167,6 +169,7 @@ const emptyForm: Form = {
   agentAgency: "",
   pin: null,
   photos: [],
+  video: null,
   assignedAgentId: "",
   projectId: "",
   publishAt: "",
@@ -206,6 +209,7 @@ function PostPropertyPage() {
     agentAgency: draft?.agentAgency ?? emptyForm.agentAgency,
     pin: draft?.pin ?? emptyForm.pin,
     photos: [],
+    video: null,
     assignedAgentId: draft?.assignedAgentId ?? emptyForm.assignedAgentId,
     projectId: draft?.projectId ?? emptyForm.projectId,
     publishAt: draft?.publishAt ?? emptyForm.publishAt,
@@ -215,6 +219,10 @@ function PostPropertyPage() {
   const [existingPhotos, setExistingPhotos] = useState<{ id: string; url: string }[]>([]);
   const [removePhotoIds, setRemovePhotoIds] = useState<string[]>([]);
   const [photoError, setPhotoError] = useState("");
+  const [existingVideo, setExistingVideo] = useState<{ id: string; url: string } | null>(null);
+  const [removeVideo, setRemoveVideo] = useState(false);
+  const [videoError, setVideoError] = useState("");
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState("");
   const [showErrors, setShowErrors] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -254,12 +262,14 @@ function PostPropertyPage() {
       agentAgency: p.agent.agency,
       pin: p.position,
       photos: [],
+      video: null,
       assignedAgentId: p.assignedAgentId ?? "",
       projectId: p.projectId ?? "",
       publishAt: toLocalInput(p.publishAt),
       units: p.units,
     });
     setExistingPhotos(p.photoItems);
+    setExistingVideo(p.video);
     setMaxStep(steps.length - 1);
   }, [editId, existing.data]);
 
@@ -364,6 +374,28 @@ function PostPropertyPage() {
     });
   };
 
+  const addVideo = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      setVideoError(`${file.name} isn't a video file.`);
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setVideoError(`${file.name} is over the 100MB limit.`);
+      return;
+    }
+    setVideoError("");
+    setRemoveVideo(false);
+    setForm((f) => ({ ...f, video: file }));
+  };
+
+  const clearVideo = () => {
+    setForm((f) => ({ ...f, video: null }));
+    setVideoError("");
+    if (existingVideo) setRemoveVideo(true);
+  };
+
   const submit = async () => {
     if (!form.pin) return;
     setError("");
@@ -394,6 +426,7 @@ function PostPropertyPage() {
       latitude: form.pin[0],
       longitude: form.pin[1],
       photos: form.photos,
+      video: form.video ?? undefined,
       ...(agency
         ? {
             postedBy: undefined,
@@ -411,7 +444,11 @@ function PostPropertyPage() {
       if (editId) {
         await update.mutateAsync({
           id: editId,
-          draft: { ...payload, removePhotoIds: removePhotoIds.length ? removePhotoIds : undefined },
+          draft: {
+            ...payload,
+            removePhotoIds: removePhotoIds.length ? removePhotoIds : undefined,
+            removeVideo: removeVideo || undefined,
+          },
         });
       } else {
         const created = await create.mutateAsync(payload);
@@ -844,36 +881,109 @@ function PostPropertyPage() {
             )}
 
             {step === 2 && (
-              <PhotoPicker
-                photos={pickerPhotos}
-                coverKey={coverKey || undefined}
-                limit={photoLimit}
-                planName={planName}
-                error={photoError}
-                onAdd={addPhotos}
-                onUpgrade={() => setUpgradeOpen(true)}
-                onRemove={(key) => {
-                  if (existingPhotos.some((p) => p.id === key)) {
-                    setExistingPhotos((prev) => prev.filter((p) => p.id !== key));
-                    setRemovePhotoIds((prev) => [...prev, key]);
-                    return;
-                  }
-                  const removed = form.photos.find((f) => urlsRef.current.get(f) === key);
-                  if (!removed) return;
-                  URL.revokeObjectURL(key);
-                  urlsRef.current.delete(removed);
-                  set(
-                    "photos",
-                    form.photos.filter((f) => f !== removed),
-                  );
-                }}
-                onCover={(key) => {
-                  // The first new photo becomes the cover; existing covers stay put.
-                  if (existingPhotos.length) return;
-                  const chosen = form.photos.find((f) => urlsRef.current.get(f) === key);
-                  if (chosen) set("photos", [chosen, ...form.photos.filter((f) => f !== chosen)]);
-                }}
-              />
+              <div className="flex flex-col gap-[22px]">
+                <PhotoPicker
+                  photos={pickerPhotos}
+                  coverKey={coverKey || undefined}
+                  limit={photoLimit}
+                  planName={planName}
+                  error={photoError}
+                  onAdd={addPhotos}
+                  onUpgrade={() => setUpgradeOpen(true)}
+                  onRemove={(key) => {
+                    if (existingPhotos.some((p) => p.id === key)) {
+                      setExistingPhotos((prev) => prev.filter((p) => p.id !== key));
+                      setRemovePhotoIds((prev) => [...prev, key]);
+                      return;
+                    }
+                    const removed = form.photos.find((f) => urlsRef.current.get(f) === key);
+                    if (!removed) return;
+                    URL.revokeObjectURL(key);
+                    urlsRef.current.delete(removed);
+                    set(
+                      "photos",
+                      form.photos.filter((f) => f !== removed),
+                    );
+                  }}
+                  onCover={(key) => {
+                    // The first new photo becomes the cover; existing covers stay put.
+                    if (existingPhotos.length) return;
+                    const chosen = form.photos.find((f) => urlsRef.current.get(f) === key);
+                    if (chosen) set("photos", [chosen, ...form.photos.filter((f) => f !== chosen)]);
+                  }}
+                />
+
+                <div className="flex flex-col gap-2.5 border-t border-dashed border-border pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="gd-h2">Video</span>
+                    <span className="text-[13.5px] text-muted-foreground">
+                      Optional · one per listing · max 100 MB
+                    </span>
+                  </div>
+                  <span className="text-sm text-muted-foreground">
+                    A short walkthrough of the property (MP4, MOV or WEBM). Keep it under a minute
+                    so it uploads and plays quickly.
+                  </span>
+                  <input
+                    ref={videoInputRef}
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/webm"
+                    className="hidden"
+                    onChange={(e) => {
+                      addVideo(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  {form.video ? (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+                      <span className="min-w-0 truncate text-sm">
+                        {form.video.name}{" "}
+                        <span className="text-muted-foreground">
+                          {(form.video.size / (1024 * 1024)).toFixed(1)} MB
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="shrink-0 text-sm font-medium text-destructive"
+                        onClick={clearVideo}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : existingVideo && !removeVideo ? (
+                    <div className="flex flex-col gap-2">
+                      <video
+                        src={existingVideo.url}
+                        controls
+                        className="max-h-64 w-full rounded-lg bg-black"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          className="gd-btn gd-o min-h-12"
+                          onClick={() => videoInputRef.current?.click()}
+                        >
+                          Replace video
+                        </button>
+                        <button type="button" className="gd-btn gd-o min-h-12" onClick={clearVideo}>
+                          Remove video
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <button
+                        type="button"
+                        className="gd-btn gd-o min-h-12"
+                        onClick={() => videoInputRef.current?.click()}
+                      >
+                        Attach video
+                      </button>
+                    </div>
+                  )}
+                  {videoError && <span className="text-[13px] text-destructive">{videoError}</span>}
+                </div>
+              </div>
             )}
 
             {step === 3 && (

@@ -740,6 +740,14 @@ export function RentalPanel({
       />
       <div className="gm-pscroll">
         <PhotoGallery photos={property.photos} title={property.title} />
+        {property.videoUrl && (
+          <video
+            src={property.videoUrl}
+            controls
+            preload="metadata"
+            className="w-full rounded-xl bg-black"
+          />
+        )}
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <h2 className="gm-ptitle">{property.title}</h2>
           <span style={{ fontSize: 15, color: "var(--muted)" }}>
