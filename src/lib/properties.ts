@@ -72,6 +72,8 @@ export interface Property {
   svAvailable?: boolean | null;
   agency?: ListingAgency | null;
   units?: PropertyUnit[];
+  /** Distinct bedroom counts across the unit types; only the map feed sends it. */
+  unitBedrooms?: number[];
   project?: string | null;
 }
 
@@ -147,6 +149,7 @@ export interface ApiProperty {
   sv_available?: boolean | null;
   agency?: ApiListingAgency | null;
   units?: ApiPropertyUnit[];
+  unit_bedrooms?: number[];
   project?: string | null;
 }
 
@@ -217,6 +220,25 @@ export const TYPE_LABELS: Record<PropertyType, string> = {
   office: "Office",
 };
 
+export type Beds = "all" | "0" | "1" | "2" | "3";
+
+export const BEDS_OPTIONS: { value: Beds; label: string }[] = [
+  { value: "all", label: "Any" },
+  { value: "0", label: "Bedsitter / studio" },
+  { value: "1", label: "1 bedroom" },
+  { value: "2", label: "2 bedrooms" },
+  { value: "3", label: "3 or more" },
+];
+
+/** A building matches when any of its unit types does. */
+export function matchesBeds(p: Property, beds: Beds): boolean {
+  if (beds === "all") return true;
+  // Commercial space is also stored with 0 bedrooms.
+  if (beds === "0" && (p.type === "commercial" || p.type === "office")) return false;
+  const counts = p.unitBedrooms?.length ? p.unitBedrooms : [p.bedrooms];
+  return counts.some((n) => (beds === "3" ? n >= 3 : n === Number(beds)));
+}
+
 /** "KES 75,000 / month", "KES 4,500 / night", "KES 8,500,000". */
 export function formatPrice(price: number, period: PricePeriod): string {
   const amount = `KES ${price.toLocaleString()}`;
@@ -258,6 +280,7 @@ export function mapApiProperty(p: ApiProperty): Property {
     svAvailable: p.sv_available ?? null,
     agency: mapListingAgency(p.agency),
     units: (p.units ?? []).map(mapUnit),
+    unitBedrooms: p.unit_bedrooms ?? [],
     project: p.project ?? null,
   };
 }
