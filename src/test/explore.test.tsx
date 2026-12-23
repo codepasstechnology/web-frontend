@@ -66,6 +66,8 @@ const property = {
   agency: { id: "ag1", name: "Kilimani Homes", slug: "kilimani-homes" },
 } as unknown as Property;
 
+const mockProperties = vi.fn(() => [property]);
+
 const query = <T,>(data: T[]) => ({
   data,
   isLoading: false,
@@ -95,7 +97,7 @@ vi.mock("@/lib/parcels", () => ({
 }));
 vi.mock("@/lib/properties", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/properties")>()),
-  usePublicProperties: () => query([property]),
+  usePublicProperties: () => query(mockProperties()),
   useProperty: (id: string | undefined) => ({
     data: id ? property : undefined,
     isPending: false,
@@ -111,6 +113,7 @@ describe("Explore map", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearch.mockReturnValue({});
+    mockProperties.mockReturnValue([property]);
   });
 
   it("puts land and rentals on one map by default", async () => {
@@ -133,6 +136,41 @@ describe("Explore map", () => {
     await userEvent.click(screen.getByRole("button", { name: "Owners" }));
     expect(screen.getByTestId("map")).toHaveTextContent("1 parcels, 0 properties");
     expect(screen.queryByLabelText("Agency")).not.toBeInTheDocument();
+  });
+
+  it("filters homes by bedrooms and leaves land alone", async () => {
+    render(<ExplorePage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const beds = screen.getByLabelText("Bedrooms");
+
+    await userEvent.selectOptions(beds, "2 bedrooms");
+    expect(screen.getByTestId("map")).toHaveTextContent("1 parcels, 1 properties");
+    await userEvent.selectOptions(beds, "1 bedroom");
+    expect(screen.getByTestId("map")).toHaveTextContent("1 parcels, 0 properties");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.getByTestId("map")).toHaveTextContent("1 parcels, 1 properties");
+    expect(beds).toHaveValue("all");
+  });
+
+  it("matches a building on any of its unit types, and never offices as studios", async () => {
+    mockProperties.mockReturnValue([
+      { ...property, id: "c", bedrooms: 1, unitBedrooms: [1, 2] },
+      { ...property, id: "d", type: "office", bedrooms: 0 },
+    ]);
+    render(<ExplorePage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const beds = screen.getByLabelText("Bedrooms");
+
+    for (const [option, count] of [
+      ["1 bedroom", 1],
+      ["2 bedrooms", 1],
+      ["3 or more", 0],
+      ["Bedsitter / studio", 0],
+    ] as const) {
+      await userEvent.selectOptions(beds, option);
+      expect(screen.getByTestId("map")).toHaveTextContent(`1 parcels, ${count} properties`);
+    }
   });
 
   it("narrows to one kind from the URL", async () => {
