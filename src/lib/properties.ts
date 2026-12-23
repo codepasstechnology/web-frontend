@@ -67,10 +67,13 @@ export interface Property {
   agent: { name: string; phone: string; agency: string };
   position: [number, number];
   photos: string[];
+  videoUrl?: string | null;
   featured: boolean;
   svAvailable?: boolean | null;
   agency?: ListingAgency | null;
   units?: PropertyUnit[];
+  /** Distinct bedroom counts across the unit types; only the map feed sends it. */
+  unitBedrooms?: number[];
   project?: string | null;
 }
 
@@ -113,6 +116,7 @@ export interface MyPropertyDetail extends MyProperty {
   /** Cover first. */
   photos: string[];
   photoItems: { id: string; url: string }[];
+  video: { id: string; url: string } | null;
 }
 
 export interface ApiProperty {
@@ -140,10 +144,12 @@ export interface ApiProperty {
   latitude: number;
   longitude: number;
   photos: string[];
+  video_url?: string | null;
   featured: boolean;
   sv_available?: boolean | null;
   agency?: ApiListingAgency | null;
   units?: ApiPropertyUnit[];
+  unit_bedrooms?: number[];
   project?: string | null;
 }
 
@@ -186,6 +192,7 @@ interface ApiMyPropertyDetail extends ApiMyProperty {
   longitude: number;
   posting_fee_amount: number;
   photos: { id: string; url: string; is_cover: boolean }[];
+  video?: { id: string; url: string } | null;
 }
 
 export interface PropertyFilters {
@@ -212,6 +219,25 @@ export const TYPE_LABELS: Record<PropertyType, string> = {
   commercial: "Commercial",
   office: "Office",
 };
+
+export type Beds = "all" | "0" | "1" | "2" | "3";
+
+export const BEDS_OPTIONS: { value: Beds; label: string }[] = [
+  { value: "all", label: "Any" },
+  { value: "0", label: "Bedsitter / studio" },
+  { value: "1", label: "1 bedroom" },
+  { value: "2", label: "2 bedrooms" },
+  { value: "3", label: "3 or more" },
+];
+
+/** A building matches when any of its unit types does. */
+export function matchesBeds(p: Property, beds: Beds): boolean {
+  if (beds === "all") return true;
+  // Commercial space is also stored with 0 bedrooms.
+  if (beds === "0" && (p.type === "commercial" || p.type === "office")) return false;
+  const counts = p.unitBedrooms?.length ? p.unitBedrooms : [p.bedrooms];
+  return counts.some((n) => (beds === "3" ? n >= 3 : n === Number(beds)));
+}
 
 /** "KES 75,000 / month", "KES 4,500 / night", "KES 8,500,000". */
 export function formatPrice(price: number, period: PricePeriod): string {
@@ -249,10 +275,12 @@ export function mapApiProperty(p: ApiProperty): Property {
     },
     position: [Number(p.latitude), Number(p.longitude)],
     photos: Array.isArray(p.photos) ? p.photos : [],
+    videoUrl: p.video_url ?? null,
     featured: p.featured ?? false,
     svAvailable: p.sv_available ?? null,
     agency: mapListingAgency(p.agency),
     units: (p.units ?? []).map(mapUnit),
+    unitBedrooms: p.unit_bedrooms ?? [],
     project: p.project ?? null,
   };
 }
@@ -302,6 +330,7 @@ function mapApiMyPropertyDetail(p: ApiMyPropertyDetail): MyPropertyDetail {
     photoItems: [...(p.photos ?? [])]
       .sort((a, b) => Number(b.is_cover) - Number(a.is_cover))
       .map((photo) => ({ id: photo.id, url: photo.url })),
+    video: p.video ?? null,
   };
 }
 
@@ -407,6 +436,8 @@ export interface PropertyDraft {
   longitude: number;
   photos?: File[];
   removePhotoIds?: string[];
+  video?: File | null;
+  removeVideo?: boolean;
   /** Agency listings: building unit types (an empty list clears them), handler, project, go-live time. */
   units?: PropertyUnit[];
   assignedAgentId?: string;
@@ -437,6 +468,8 @@ function toFormData(draft: PropertyDraft): FormData {
   (draft.amenities ?? []).forEach((a) => body.append("amenities[]", a));
   (draft.photos ?? []).forEach((f) => body.append("photos[]", f));
   (draft.removePhotoIds ?? []).forEach((id) => body.append("remove_photo_ids[]", id));
+  if (draft.video) body.append("video", draft.video);
+  if (draft.removeVideo) body.append("remove_video", "1");
   if (draft.assignedAgentId) body.append("assigned_agent_id", draft.assignedAgentId);
   if (draft.projectId) body.append("project_id", draft.projectId);
   if (draft.publishAt) body.append("publish_at", draft.publishAt);

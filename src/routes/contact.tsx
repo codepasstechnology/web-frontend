@@ -8,11 +8,19 @@ import { MarketingShell } from "@/components/site/MarketingShell";
 import { PageHero } from "@/components/site/PageHero";
 import { api } from "@/lib/api";
 import { usePublicSettings } from "@/lib/settings";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
-    meta: [{ title: "Contact — Geo Pin Properties Kenya" }],
-    links: MARKETING_FONT_LINKS,
+    meta: [
+      { title: "Contact — Geo Pin Properties Kenya" },
+      {
+        name: "description",
+        content:
+          "Get in touch with Geo Pin Properties about a listing, document reviews or your account. Send us a message and a real person will reply.",
+      },
+    ],
+    links: [...MARKETING_FONT_LINKS, canonical("/contact")],
   }),
   component: ContactPage,
 });

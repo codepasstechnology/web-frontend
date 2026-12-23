@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { NOINDEX } from "@/lib/seo";
 import { LoadingScreen } from "@/components/auth/LoadingScreen";
 
 // The screen stays at least this long so it doesn't flash.
@@ -8,7 +9,7 @@ const MIN_MS = 1500;
 const FADE_MS = 400;
 
 export const Route = createFileRoute("/loading")({
-  head: () => ({ meta: [{ title: "Loading — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "Loading — Geo Pin Properties Kenya" }, NOINDEX] }),
   validateSearch: (s: Record<string, unknown>) => ({
     mode: s.mode === "signup" ? ("signup" as const) : ("login" as const),
   }),

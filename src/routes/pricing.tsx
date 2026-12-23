@@ -8,6 +8,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { useAuth } from "@/lib/auth";
 import { useFaqs } from "@/lib/content";
 import { plansFor, usePlans, type Plan } from "@/lib/plans";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/pricing")({
         content: "Free, Basic and Pro plans for listing land and property in Kenya.",
       },
     ],
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/pricing")],
   }),
   validateSearch: (s: Record<string, unknown>): { audience?: "agency" } =>
     s.audience === "agency" ? { audience: "agency" } : {},

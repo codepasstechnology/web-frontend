@@ -16,6 +16,7 @@ import { useKnownListings, useRecentlyViewed } from "@/components/map/useMapPage
 import { DEAL_COLOR, DEAL_TAG, INTENT_COLOR, propertyShortLabel } from "@/components/map/markers";
 import { MARKETING_FONT_LINKS } from "@/components/site/marketingFonts";
 import { api } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 import { useAuth } from "@/lib/auth";
 import { COMPARE_MAX } from "@/lib/compare";
 import type { LandParcel, ListingType } from "@/lib/landData";
@@ -25,10 +26,13 @@ import { parcelPrice } from "@/lib/parcelFilters";
 import { ANY_PRICE, HOME_PRICE_KIND, inRange, LAND_PRICE_KIND } from "@/lib/priceRanges";
 import { useMapParcels, useSavedParcels, useParcel, useParcelDetails } from "@/lib/parcels";
 import {
+  BEDS_OPTIONS,
   formatPrice,
   INTENT_LABELS,
+  matchesBeds,
   usePublicProperties,
   useProperty,
+  type Beds,
   type Property,
   type PropertyIntent,
 } from "@/lib/properties";
@@ -69,7 +73,7 @@ export const Route = createFileRoute("/explore")({
       title: "Explore Map — Geo Pin Properties Kenya",
       description: "Land parcels and rental properties across Kenya on one interactive map.",
     }),
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/explore")],
   }),
 });
 
@@ -93,6 +97,7 @@ function ExploreContent() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [landType, setLandType] = useState<ListingType | "all">("all");
   const [homeIntent, setHomeIntent] = useState<PropertyIntent | "all">("all");
+  const [beds, setBeds] = useState<Beds>("all");
   // Each price is on the scale of the chosen type, so changing type clears it.
   const [landPrice, setLandPrice] = useState(ANY_PRICE);
   const [homePrice, setHomePrice] = useState(ANY_PRICE);
@@ -126,9 +131,10 @@ function ExploreContent() {
         : properties.filter(
             (p) =>
               listedBy(p.agency, by, agencySlug) &&
+              matchesBeds(p, beds) &&
               (homeIntent === "all" || (p.intent === homeIntent && inRange(p.price, homePrice))),
           ),
-    [properties, search.show, homeIntent, homePrice, by, agencySlug],
+    [properties, search.show, homeIntent, homePrice, beds, by, agencySlug],
   );
   // The agencies with listings in the current map view, for the agency picker.
   const agencies = useMemo(() => {
@@ -137,7 +143,8 @@ function ExploreContent() {
       if (l.agency) seen.set(l.agency.slug, l.agency.name);
     return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
   }, [parcels, properties]);
-  const filtersActive = !!search.show || landType !== "all" || homeIntent !== "all" || by !== "all";
+  const filtersActive =
+    !!search.show || landType !== "all" || homeIntent !== "all" || beds !== "all" || by !== "all";
   const chooseLand = (t: ListingType | "all") => {
     setLandType(t);
     setLandPrice(ANY_PRICE);
@@ -155,6 +162,7 @@ function ExploreContent() {
     chooseBy("all");
     chooseLand("all");
     chooseHome("all");
+    setBeds("all");
   };
 
   const parcelDetail = useParcel(search.parcel);
@@ -391,6 +399,15 @@ function ExploreContent() {
                   { value: "bnb", label: "BnB", color: INTENT_COLOR.bnb },
                 ]}
               />
+              <div className="gm-field">
+                <SelectFilter
+                  id="explore-beds"
+                  label="Bedrooms"
+                  value={beds}
+                  onChange={(v) => setBeds(v as Beds)}
+                  options={BEDS_OPTIONS}
+                />
+              </div>
               <PriceRangeFilter
                 kind={homeIntent === "all" ? null : HOME_PRICE_KIND[homeIntent]}
                 value={homePrice}

@@ -31,6 +31,7 @@ export interface LandParcel {
   latitude?: number;
   longitude?: number;
   photos?: string[];
+  videoUrl?: string | null;
   landUse?: string;
   /** Town or neighbourhood, e.g. "Kitengela". */
   area?: string;

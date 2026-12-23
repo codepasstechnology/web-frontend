@@ -5,9 +5,10 @@ import { ArrowIcon, PrimaryButton, type BusyState } from "@/components/auth/Auth
 import { AgencyLogo } from "@/components/agency/AgencyLogo";
 import { useAuth } from "@/lib/auth";
 import { useAcceptInvitation, useInvitation } from "@/lib/agency";
+import { NOINDEX } from "@/lib/seo";
 
 export const Route = createFileRoute("/agency-invite")({
-  head: () => ({ meta: [{ title: "Join an agency — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "Join an agency — Geo Pin Properties Kenya" }, NOINDEX] }),
   validateSearch: (s: Record<string, unknown>) => ({
     token: typeof s.token === "string" ? s.token : "",
   }),

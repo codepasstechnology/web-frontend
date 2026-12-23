@@ -25,6 +25,7 @@ import {
 } from "@/lib/agency";
 import { api, API_BASE } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { agencyJsonLd, canonical } from "@/lib/seo";
 import "@/components/agency/agency-page.css";
 
 export const Route = createFileRoute("/agency/$slug")({
@@ -53,7 +54,8 @@ export const Route = createFileRoute("/agency/$slug")({
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: image },
       ],
-      links: MARKETING_FONT_LINKS,
+      links: [...MARKETING_FONT_LINKS, canonical(`/agency/${params.slug}`)],
+      scripts: [agencyJsonLd(agency)],
     };
   },
   component: AgencyPage,

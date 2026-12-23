@@ -21,6 +21,7 @@ import {
   Navigation,
   PersonStanding,
   Phone,
+  Play,
   Route as RouteIcon,
   Ruler,
   Share2,
@@ -175,6 +176,72 @@ function PhotoGallery({ photos, title }: { photos: string[]; title: string }) {
         </>
       )}
     </div>
+  );
+}
+
+/** A quiet attachment-style card that expands into the player when tapped. */
+function VideoPreview({ src, label }: { src: string; label: string }) {
+  const [playing, setPlaying] = useState(false);
+  const format = src.split(/[?#]/)[0].split(".").pop()?.toUpperCase();
+
+  if (playing) {
+    return (
+      <video
+        src={src}
+        controls
+        autoPlay
+        preload="metadata"
+        className="w-full rounded-xl bg-black"
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setPlaying(true)}
+      aria-label={`Play ${label}`}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        width: "100%",
+        padding: 10,
+        borderRadius: 14,
+        border: "1px solid var(--line)",
+        background: "var(--surface)",
+        textAlign: "left",
+        cursor: "pointer",
+      }}
+    >
+      <span
+        aria-hidden
+        style={{
+          display: "grid",
+          placeItems: "center",
+          width: 44,
+          height: 44,
+          flex: "none",
+          borderRadius: 11,
+          color: "var(--accent)",
+          background: "color-mix(in srgb, var(--accent) 14%, var(--surface))",
+        }}
+      >
+        <Play width={19} height={19} fill="currentColor" stroke="none" />
+      </span>
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <strong style={{ fontSize: 14, fontWeight: 600 }}>{label}</strong>
+        <small style={{ fontSize: 12.5, color: "var(--muted)" }}>
+          Tap to play{format ? ` · ${format}` : ""}
+        </small>
+      </span>
+      <ChevronRight
+        width={18}
+        height={18}
+        aria-hidden
+        style={{ color: "var(--muted)", flex: "none" }}
+      />
+    </button>
   );
 }
 
@@ -543,6 +610,7 @@ export function ParcelPanel({
       />
       <div className="gm-pscroll">
         <PhotoGallery photos={parcel.photos ?? []} title={parcel.parcelNumber} />
+        {parcel.videoUrl && <VideoPreview src={parcel.videoUrl} label="Video tour" />}
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <h2 className="gm-ptitle gm-mono">{parcel.parcelNumber}</h2>
           <span style={{ fontSize: 15, color: "var(--muted)" }}>
@@ -732,6 +800,7 @@ export function RentalPanel({
       />
       <div className="gm-pscroll">
         <PhotoGallery photos={property.photos} title={property.title} />
+        {property.videoUrl && <VideoPreview src={property.videoUrl} label="Video tour" />}
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <h2 className="gm-ptitle">{property.title}</h2>
           <span style={{ fontSize: 15, color: "var(--muted)" }}>

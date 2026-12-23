@@ -7,11 +7,19 @@ import { MarketingShell } from "@/components/site/MarketingShell";
 import { PageHero } from "@/components/site/PageHero";
 import type { BlogPost } from "@/lib/api";
 import { useBlogPosts } from "@/lib/content";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/blog")({
   head: () => ({
-    meta: [{ title: "Blog — Geo Pin Properties Kenya" }],
-    links: MARKETING_FONT_LINKS,
+    meta: [
+      { title: "Blog — Geo Pin Properties Kenya" },
+      {
+        name: "description",
+        content:
+          "Guides and insight on buying, selling and verifying land and property in Kenya, from the Geo Pin Properties team.",
+      },
+    ],
+    links: [...MARKETING_FONT_LINKS, canonical("/blog")],
   }),
   component: BlogPage,
 });

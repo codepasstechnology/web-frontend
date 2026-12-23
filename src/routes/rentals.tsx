@@ -18,6 +18,9 @@ import {
   useProperty,
   formatPrice,
   INTENT_LABELS,
+  BEDS_OPTIONS,
+  matchesBeds,
+  type Beds,
   type Property,
   type PropertyIntent,
 } from "@/lib/properties";
@@ -25,6 +28,7 @@ import type { Bbox } from "@/lib/mapGeo";
 import { ANY_PRICE, HOME_PRICE_KIND, inRange } from "@/lib/priceRanges";
 import { shareHead, shareQuery } from "@/lib/shareMeta";
 import { api } from "@/lib/api";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/rentals")({
   component: RentalsPage,
@@ -43,14 +47,9 @@ export const Route = createFileRoute("/rentals")({
       title: "Rentals Map — Geo Pin Properties Kenya",
       description: "Browse rental properties across Kenya on an interactive map.",
     }),
-    links: MARKETING_FONT_LINKS,
+    links: [...MARKETING_FONT_LINKS, canonical("/rentals")],
   }),
 });
-
-type Beds = "all" | "0" | "1" | "2" | "3";
-
-const matchesBeds = (p: Property, beds: Beds) =>
-  beds === "all" || (beds === "3" ? p.bedrooms >= 3 : p.bedrooms === Number(beds));
 
 function RentalsPage() {
   return (
@@ -206,13 +205,7 @@ function RentalsContent() {
                 label="Bedrooms"
                 value={beds}
                 onChange={(v) => setBeds(v as Beds)}
-                options={[
-                  { value: "all", label: "Any" },
-                  { value: "0", label: "Bedsitter / studio" },
-                  { value: "1", label: "1 bedroom" },
-                  { value: "2", label: "2 bedrooms" },
-                  { value: "3", label: "3 or more" },
-                ]}
+                options={BEDS_OPTIONS}
               />
             </div>
             <PriceRangeFilter

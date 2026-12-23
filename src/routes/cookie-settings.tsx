@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { chooseCookies } from "@/components/CookieBanner";
 import { useCookieConsent, type Consent } from "@/lib/consent";
+import { NOINDEX } from "@/lib/seo";
 
 export const Route = createFileRoute("/cookie-settings")({
-  head: () => ({ meta: [{ title: "Cookies & Browsing — Geo Pin Properties Kenya" }] }),
+  head: () => ({ meta: [{ title: "Cookies & Browsing — Geo Pin Properties Kenya" }, NOINDEX] }),
   component: CookieSettingsPage,
 });
 

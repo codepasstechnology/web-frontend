@@ -17,11 +17,19 @@ import { MARKETING_FONT_LINKS } from "@/components/site/marketingFonts";
 import { MarketingShell } from "@/components/site/MarketingShell";
 import { PageHero } from "@/components/site/PageHero";
 import { useFaqs } from "@/lib/content";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/help")({
   head: () => ({
-    meta: [{ title: "Help Centre — Geo Pin Properties Kenya" }],
-    links: MARKETING_FONT_LINKS,
+    meta: [
+      { title: "Help Centre — Geo Pin Properties Kenya" },
+      {
+        name: "description",
+        content:
+          "Answers to common questions about Geo Pin Properties: getting started, listing land and property, document reviews, accounts and payments.",
+      },
+    ],
+    links: [...MARKETING_FONT_LINKS, canonical("/help")],
   }),
   component: HelpPage,
 });

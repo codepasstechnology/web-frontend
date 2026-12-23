@@ -5,11 +5,19 @@ import { MARKETING_FONT_LINKS } from "@/components/site/marketingFonts";
 import { MarketingShell } from "@/components/site/MarketingShell";
 import { PageHero } from "@/components/site/PageHero";
 import { usePublicSettings } from "@/lib/settings";
+import { canonical } from "@/lib/seo";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
-    meta: [{ title: "About — Geo Pin Properties Kenya" }],
-    links: MARKETING_FONT_LINKS,
+    meta: [
+      { title: "About — Geo Pin Properties Kenya" },
+      {
+        name: "description",
+        content:
+          "Why we built Geo Pin Properties: putting Kenya's land on the map, with reviewed documents and clear boundaries so buyers can see, verify and trust a listing.",
+      },
+    ],
+    links: [...MARKETING_FONT_LINKS, canonical("/about")],
   }),
   component: AboutPage,
 });
